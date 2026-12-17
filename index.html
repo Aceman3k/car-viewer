@@ -20,6 +20,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+// ---- Settings you can tweak ----
+const SHADOW_COLOR = new THREE.Color('#677dc5'); // texture is tinted by this in shadow
+const LIGHT_DIR    = new THREE.Vector3(-5, 8, 5).normalize(); // direction toward the sun
+const THRESHOLD    = 0.15;  // higher = more of the car in shadow
+const SPIN_SPEED   = 2.0;   // turntable speed
+// --------------------------------
+
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -32,23 +39,60 @@ camera.position.set(6, 3, 8);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.enableZoom = false;   // stops the page from hijacking scroll
+controls.enableZoom = false;
 controls.enablePan = false;
 
-// One sun, no ambient light, so shadows stay a flat color
-const sun = new THREE.DirectionalLight(0xffffff, Math.PI);
-sun.position.set(-5, 8, 5);
-scene.add(sun);
+// Turntable: spins until the user grabs it, resumes when they let go
+controls.autoRotate = true;
+controls.autoRotateSpeed = SPIN_SPEED;
+controls.addEventListener('start', () => { controls.autoRotate = false; });
+controls.addEventListener('end',   () => { controls.autoRotate = true; });
 
-// 2-step gradient: shadow color, then pure white
-const data = new Uint8Array([
-  0x6F, 0x7F, 0xD0, 255,   // shadow color
-  255, 255, 255, 255       // lit (pure white)
-]);
-const gradient = new THREE.DataTexture(data, 2, 1, THREE.RGBAFormat);
-gradient.minFilter = gradient.magFilter = THREE.NearestFilter;
-gradient.colorSpace = THREE.SRGBColorSpace;
-gradient.needsUpdate = true;
+// Fallback texture for materials that have no image
+const whiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+whiteTex.needsUpdate = true;
+
+const vertexShader = `
+  varying vec2 vUv;
+  varying vec3 vN;
+  void main() {
+    vUv = uv;
+    vN = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const fragmentShader = `
+  uniform sampler2D map;
+  uniform vec3 baseColor;
+  uniform vec3 shadowColor;
+  uniform vec3 lightDir;
+  uniform float threshold;
+  varying vec2 vUv;
+  varying vec3 vN;
+  void main() {
+    vec3 tex = baseColor * texture2D(map, vUv).rgb;
+    float lit = step(threshold, dot(normalize(vN), lightDir));
+    vec3 col = mix(tex * shadowColor, vec3(1.0), lit);
+    gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+function makeToon(orig) {
+  return new THREE.ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    side: orig.side,
+    uniforms: {
+      map:         { value: orig.map || whiteTex },
+      baseColor:   { value: orig.color ? orig.color.clone() : new THREE.Color(1, 1, 1) },
+      shadowColor: { value: SHADOW_COLOR },
+      lightDir:    { value: LIGHT_DIR },
+      threshold:   { value: THRESHOLD }
+    }
+  });
+}
 
 const draco = new DRACOLoader();
 draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
@@ -57,11 +101,8 @@ loader.setDRACOLoader(draco);
 
 loader.load('car.glb', (gltf) => {
   gltf.scene.traverse((o) => {
-    if (o.isMesh) {
-      o.material = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: gradient });
-    }
+    if (o.isMesh) o.material = makeToon(o.material);
   });
-  // center the car at the origin
   const box = new THREE.Box3().setFromObject(gltf.scene);
   gltf.scene.position.sub(box.getCenter(new THREE.Vector3()));
   scene.add(gltf.scene);
