@@ -23,7 +23,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // ---- Settings you can tweak ----
 const SHADOW_COLOR   = new THREE.Color('#677dc5'); // shadowed body color
-const LIGHT_HEIGHT   = 48;    // sun's angle above the ground in degrees (lower = less white on top)
+const LIGHT_HEIGHT   = 30;    // sun's angle above the ground in degrees (lower = less white on top)
 const THRESHOLD      = 0.15;  // higher = more of the car in shadow
 const STRIPE_CUTOFF  = 0.25;  // texture brightness above this counts as "stripe" (always white)
 const STRIPE_SOFT    = 0.05;  // edge softness of the stripe mask
@@ -31,7 +31,7 @@ const SPIN_SPEED     = 2.0;   // turntable speed
 
 const FOV            = 50;    // camera field of view
 const CAR_SIZE       = 10;    // car's longest side in scene units (does not change on-screen size)
-const CAR_ZOOM       = 2;     // on-screen car size (2 = double; lower it if the ends get cut off)
+const CAR_ZOOM       = 3.5;     // on-screen car size (2 = double; lower it if the ends get cut off)
 const FRAME_MARGIN   = 1.05;  // 1.0 = car just touches the frame edges; higher = more empty space
 const CAM_DIRECTION  = new THREE.Vector3(0.75, 0.3, 1).normalize(); // viewing angle (x, height, z)
 // --------------------------------
