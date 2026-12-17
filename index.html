@@ -99,11 +99,12 @@ const fragmentShader = `
   varying vec2 vUv;
   varying vec3 vN;
   void main() {
-    vec4 texel = texture2D(map, vUv);
-    if (texel.a < 0.5) discard; // transparent parts of decal textures are not drawn
-    vec3 tex = baseColor * texel.rgb;
-    float lum = dot(tex, vec3(0.2126, 0.7152, 0.0722));
-    float stripe = smoothstep(stripeCutoff - stripeSoft, stripeCutoff + stripeSoft, lum);
+    // The decal texture is white shapes on a transparent background, so the stripe/text
+    // mask comes from the texture's ALPHA (transparent = no decal). The body underneath
+    // is still drawn, so the car stays solid.
+    float coverage = texture2D(map, vUv).a;
+    float baseLum = dot(baseColor, vec3(0.2126, 0.7152, 0.0722));
+    float stripe = smoothstep(stripeCutoff - stripeSoft, stripeCutoff + stripeSoft, baseLum * coverage);
 
     // In shadow: flat blue, except light texture areas (stripes) stay white
     vec3 shadow = mix(shadowColor, vec3(1.0), stripe);
@@ -123,11 +124,6 @@ function makeToon(orig) {
     vertexShader,
     fragmentShader,
     side: orig.side,
-    // Decal layers sit on top of the body surface: pull them slightly toward the
-    // camera so the two don't flicker against each other (z-fighting)
-    polygonOffset: !!orig.map,
-    polygonOffsetFactor: -4,
-    polygonOffsetUnits: -4,
     uniforms: {
       map:          { value: orig.map || whiteTex },
       baseColor:    { value: orig.color ? orig.color.clone() : new THREE.Color(1, 1, 1) },
