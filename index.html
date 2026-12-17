@@ -23,7 +23,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // ---- Settings you can tweak ----
 const SHADOW_COLOR   = new THREE.Color('#677dc5'); // shadowed body color
-const LIGHT_DIR      = new THREE.Vector3(-5, 8, 5).normalize(); // direction toward the sun, as seen in the starting view
+const LIGHT_HEIGHT   = 48;    // sun's angle above the ground in degrees (lower = less white on top)
 const THRESHOLD      = 0.15;  // higher = more of the car in shadow
 const STRIPE_CUTOFF  = 0.25;  // texture brightness above this counts as "stripe" (always white)
 const STRIPE_SOFT    = 0.05;  // edge softness of the stripe mask
@@ -46,12 +46,13 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.1, 1000);
 camera.zoom = CAR_ZOOM;
 
-// Dynamic lighting: the sun stays put relative to the viewer, so shadows sweep across the car
-const sunDir = LIGHT_DIR.clone();
-const UP = new THREE.Vector3(0, 1, 0);
-const START_AZIMUTH = Math.atan2(CAM_DIRECTION.x, CAM_DIRECTION.z);
+// Dynamic lighting: the sun is always on the far side of the car from the camera,
+// but stays above it (height doesn't follow the camera)
+const sunDir = new THREE.Vector3();
 function updateSun() {
-  sunDir.copy(LIGHT_DIR).applyAxisAngle(UP, controls.getAzimuthalAngle() - START_AZIMUTH);
+  const azimuth = controls.getAzimuthalAngle() + Math.PI; // opposite side from the camera
+  const polar = THREE.MathUtils.degToRad(90 - LIGHT_HEIGHT);
+  sunDir.setFromSphericalCoords(1, polar, azimuth);
 }
 
 const controls = new OrbitControls(camera, renderer.domElement);
