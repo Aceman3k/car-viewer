@@ -30,11 +30,11 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // ---- Blueprint look: settings you can tweak ----
-const FILL_COLOR     = new THREE.Color('#0a2f73'); // body fill (deep blueprint blue)
-const FILL_LIGHT     = new THREE.Color('#1d5fd1'); // body color where it faces the camera
-const RIM_COLOR      = new THREE.Color('#7fd8ff'); // glowing silhouette edge
-const INK_COLOR      = new THREE.Color('#e8f6ff'); // linework + decal ink (chalk white-blue)
-const SCAN_COLOR     = new THREE.Color('#9ff0ff'); // scanner sweep color
+const FILL_COLOR     = new THREE.Color('#222c78'); // body fill (a step lighter than the site's #1C2252)
+const FILL_LIGHT     = new THREE.Color('#3a4dbb'); // body color where it faces the camera
+const RIM_COLOR      = new THREE.Color('#8fa6ff'); // glowing silhouette edge + hidden lines (near the site's grid blue)
+const INK_COLOR      = new THREE.Color('#dbe4ff'); // linework + decal ink (soft blue-white)
+const SCAN_COLOR     = new THREE.Color('#a9b8ff'); // scanner sweep color
 
 const EDGE_ANGLE     = 28;    // degrees: creases sharper than this get an outline (lower = more lines)
 const EDGE_OPACITY   = 0.95;  // visible outline strength
@@ -65,7 +65,7 @@ if (BLUEPRINT_BG) {
   document.body.style.background =
     'linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px) 0 0/24px 24px,' +
     'linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px) 0 0/24px 24px,' +
-    'radial-gradient(ellipse at center, #0f3f9a 0%, #082358 100%)';
+    'radial-gradient(ellipse at center, #232b73 0%, #1C2252 100%)';
 }
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
